@@ -39,7 +39,7 @@ this repo; the reference implementations and engine plugins are siblings.
    world frame, channel values keyed by discovery ids. Keep sending while
    the game is paused, and report the pause with `session.paused`
    (CONVENTIONS C-11)
-3. **Events (optional)** — `EventFrame`s on gameplay stimuli, re-carried
+3. **Events (optional)** — `EventFrame`s on in-game stimuli, re-carried
    ~100 ms for loss tolerance, session-monotonic ids
 4. **Envelope** — every datagram is `OMT1` + frame-type byte + reserved
    zeros, then the Cap'n Proto message (single segment), following the
@@ -54,8 +54,8 @@ this repo; the reference implementations and engine plugins are siblings.
    API alongside OGS-TS and still publishes the core and a curated set
    here
 
-That's the whole contract. Receivers additionally apply the liveness,
-dedup, page-merge and generation rules in implementation-udp.md.
+That's the whole contract. Receivers also apply the liveness,
+duplicate removal, page-merge and generation rules in implementation-udp.md.
 
 ### Conformance levels
 
@@ -82,7 +82,7 @@ checks most of it live.
 State it as, for example, "OGS-TS sender: Motion" or "OGS-TS receiver:
 Hardware".
 
-### Naming: gameName and object names
+### Naming games and objects
 
 `gameName` identifies the session's source on receiver UIs and in
 per-game state (channel mappings, profiles), so senders SHOULD use the
@@ -99,7 +99,7 @@ sessions).
 Object `name` is the identity receivers match motion frames to discovery
 by — it MUST stay stable for the session. Senders that track a
 runtime-discovered object (an injected mod following the local pawn)
-SHOULD keep a stable role name ("player") and surface what is actually
+SHOULD keep a stable role name ("player") and surface what is
 being tracked in `typeLabel`, updated by a discovery re-send when it
 changes (possession, vehicle swap). Raw instance names (UE
 "BP_Foo_C_3", Unity "Player (2)") are not stable — strip the instance
@@ -154,9 +154,9 @@ implementations:
 | acceleration | ft/s² | m/s² | ×0.3048 |
 | pressure | bar | Pa | ×10⁵ |
 | pressure | psi | Pa | ×6894.757293168361 |
-| pressure | kPa | Pa | ×1000 |
+| pressure | `kPa` | Pa | ×1000 |
 | mass | g | kg | ×10⁻³ |
-| ratio | % | (unitless) | ×10⁻² |
+| ratio | % | (no unit) | ×10⁻² |
 | temperature | °F | °C | (v−32)×5/9 |
 
 This set is implementation guidance, not a clause: nothing here rides
@@ -165,7 +165,7 @@ name matches a ratified CHANNELS.md entry uses that entry's unit exactly.
 Readings outside the set convert inside the getter; an unknown pair
 fails the bind rather than guessing a factor onto the wire.
 Implementations that extend the set keep it identical across engines —
-the reference suites verify it (dotnet conversion tests; UE
+the reference suites verify it (.NET conversion tests; UE
 `OgsConversionTestActor` on the wire; Godot `ConformanceCheck`).
 
 ### Native angular velocity (component sense)
@@ -193,7 +193,7 @@ A sender with no native accelerometer or angular rate derives `bodyDynamics`
 from successive poses. It SHOULD:
 
 1. **Start from the static value.** On its first sample, and after any
-   reset (spawn, respawn, teleport, a change of tracked object, resuming
+   reset (spawn, spawning again, teleport, a change of tracked object, resuming
    from a pause per C-11), report the gravity reaction in the body frame
    and zero angular rates.
 2. **Seed velocity at a reset, not zero.** The sample after a reset takes
@@ -261,7 +261,7 @@ bytes.fromhex(open("conformance/vectors/motion-pose.hex").read().strip()[16:]))`
 |---|---|
 | **Custom .NET engine** (MonoGame, Stride, FNA, bespoke) | [`ogs-ts-dotnet`](https://github.com/Open-Game-Standards/ogs-ts-dotnet) — `Ogs.Telemetry` is engine-agnostic by design; the Unity and Godot plugins are thin wrappers over it |
 | **Custom C++ engine** | [`ogs-ts-unreal/Source/OgsTelemetryCore`](https://github.com/Open-Game-Standards/ogs-ts-unreal) — std-only, zero dependencies, byte-exact against the corpus; vendor it and add your socket + glue |
-| **Any other language** | The schema + this page + any official capnp implementation (C++, Rust, Go, Python, Java, JS…) — its messages are valid OGS-TS payloads as-is; canonicalize them to byte-match the corpus |
+| **Any other language** | The schema + this page + any official `capnp` implementation (C++, Rust, Go, Python, Java, JS…) — its messages are valid OGS-TS payloads as-is; convert them to canonical form to byte-match the corpus |
 | **Unity / Unreal / Godot** | The engine plugins ([ogs-ts-unity](https://github.com/Open-Game-Standards/ogs-ts-unity), [ogs-ts-unreal](https://github.com/Open-Game-Standards/ogs-ts-unreal), [ogs-ts-godot](https://github.com/Open-Game-Standards/ogs-ts-godot)) — wired and validated |
 
 Testing your sender: the [OGS-TS Monitor](https://github.com/Open-Game-Standards/ogs-ts-monitor)
