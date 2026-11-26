@@ -207,6 +207,22 @@ from successive poses. It SHOULD:
 The reference `BodyDynamicsDeriver` does both, and the conformance suites
 check it (conformance/README.md § Sender behaviour).
 
+Two timing problems can also create acceleration that the game doesn't
+have. This is advice, with no conformance check.
+
+- **A position may not change once per sample.** A game can step physics at
+  a different rate from the sender's frames. One frame then covers no step
+  and another covers two, so dividing each frame's movement by its frame
+  time makes a steady speed look like repeated acceleration and braking. Use
+  the engine's velocity when it matches how the object moves. Without it,
+  time each movement to the position updates, or filter out the outliers.
+- **Slow motion changes the time that movement covers.** When positions
+  follow a slowed game clock, calculate velocity and acceleration with that
+  clock. Real time makes a slowdown look like braking, and the return to
+  full speed look like acceleration. While the game holds the simulation
+  still, hold off calculating. Only the calculation uses game time: message
+  timestamps stay on real time.
+
 ## Validate against the conformance corpus
 
 [`conformance/`](conformance/) holds golden datagrams (envelope included)
