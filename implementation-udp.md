@@ -420,9 +420,10 @@ that applies force:
 
 - MUST, when a session is paused, replaying or faulted, bring constant and
   periodic forces to zero within 250 ms, without a step.
-- MUST, when motion frames stop, start releasing those forces after 500 ms
-  of silence (or the stale time above, if longer) and reach zero within a
-  further 500 ms. The wait is longer than the stale mark, so a brief hitch
+- MUST, when motion frames stop, bring those forces to zero within 1 s of
+  the last frame (or 500 ms after the stale time above, if later), without a
+  step.
+- SHOULD wait about 500 ms before starting that release, so a brief hitch
   does not drop the control.
 - MAY keep a spring and damper through any of these, so the control does
   not drop. A spring held this way is centered on the control's current
