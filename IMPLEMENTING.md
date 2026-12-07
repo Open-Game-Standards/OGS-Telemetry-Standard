@@ -77,7 +77,7 @@ checks most of it live.
 | Level | Requires |
 |---|---|
 | **Core** | decodes the positive corpus and survives the negative corpus as specified; per-sender sessions; page merging and generations; liveness and session end |
-| **Hardware** | Core, plus: the trust and safety rules (implementation-udp.md § Trust and safety: one bound session, output limits, implausible input as a fault, arming), pause, replay and simulation-rate handling (C-11), and for force devices the force output rules (implementation-udp.md § Force outputs) and control-force ownership (C-13) |
+| **Hardware** | Core, plus: the trust and safety rules (implementation-udp.md § Trust and safety: one bound session, output limits, implausible input as a fault, arming), pause, replay, simulation-rate and player-control handling (C-11), and for force devices the force output rules (implementation-udp.md § Force outputs) and control-force ownership (C-13) |
 
 State it as, for example, "OGS-TS sender: Motion" or "OGS-TS receiver:
 Hardware".
@@ -194,7 +194,7 @@ A sender with no native accelerometer or angular rate derives `bodyDynamics`
 from successive poses. It SHOULD:
 
 1. **Start from the static value.** On its first sample, and after any
-   reset (spawn, spawning again, teleport, a change of tracked object, resuming
+   reset (spawn, spawning again, teleport, a change of tracked object, regaining control, resuming
    from a pause per C-11), report the gravity reaction in the body frame
    and zero angular rates.
 2. **Seed velocity at a reset, not zero.** The sample after a reset takes

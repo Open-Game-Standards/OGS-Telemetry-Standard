@@ -53,11 +53,14 @@ free-form until a specific entry is ratified:
 
 - `haptics.*` — vibration sources, as a pair:
   `haptics.<source>.frequency` (`Hz`) and `haptics.<source>.amplitude`
-  (0..1). Amplitude is the peak of a sine at that frequency, 1 being the
-  strongest the game produces for that source. For broadband shake the
-  frequency is the center of the band. At amplitude 0 the frequency means
-  nothing. Sources are named for the cause (`stallBuffet`, `gunfire`,
-  `groundRoll`, `engine[2]`), not for the device that renders them.
+  (0..1). Amplitude is the peak of a sine at that frequency. A sender that
+  knows how strong its sources are relative to each other scales them all
+  against one full scale, keeping that mix; otherwise 1 is the strongest the
+  game produces for that source. For broadband shake the frequency is the
+  center of the band. At amplitude 0 the frequency means nothing. Sources
+  are named for the cause (`stallBuffet`, `gunfire`, `groundRoll`,
+  `engine[2]`), not for the device that renders them. Both channels are
+  carried in every motion frame (implementation-udp.md § Bounded refresh).
 
 Further entries in these families are ratified as their naming stabilizes
 across ≥2 games.
@@ -115,6 +118,7 @@ sets a new one. Float32 counts whole numbers exactly up to 16,777,216.
 | `fuel.rate` | number | `m3/s` | Current consumption rate (L/h ÷ 3.6e6) |
 | `session.paused` | boolean | — | Simulation paused for the player (pause menu, sim pause). Carried in every motion frame; senders keep streaming while paused (C-11). Evidence: MSFS 2024 (SimConnect pause state, reference-msfs2024.md), X-Plane `sim/time/paused`, Assetto Corsa / ACC shared-memory status `AC_PAUSE` |
 | `session.replay` | boolean | — | A replay is playing rather than live simulation. Receivers treat it like a pause by default (CONVENTIONS C-11). Evidence: X-Plane `sim/time/is_in_replay`, iRacing `IsReplayPlaying`, Assetto Corsa / ACC status `AC_REPLAY` |
+| `session.inControl` | boolean | — | The player is controlling the primary object in a live simulation. Carried in every motion frame (C-11). |
 | `session.simRate` | number | — | Simulation time per real time: 1 = real time, 4 = 4× accelerated, 0.5 = slow motion. Evidence: X-Plane `sim/time/sim_speed_actual`, MSFS `SIM RATE` |
 | `air.indicatedAirspeed` | number | `m/s` | Indicated airspeed |
 | `air.trueAirspeed` | number | `m/s` | True airspeed |
@@ -160,6 +164,7 @@ OGS-TS Bridge's sources for them). Further evidence:
 | `ap.on`, `warn.stall` | MSFS 2024, X-Plane 12, DCS World |
 | `ffb.steering.torque` | iRacing, rFactor 2 |
 | `air.dynamicPressure`, `controlSurface.*` | MSFS 2024, X-Plane 12 |
+| `session.inControl` | iRacing `IsOnTrack`, Forza `IsRaceOn`, MSFS `CAMERA STATE`, ManiaPlanet game state, X-Plane `sim/flightmodel2/misc/has_crashed` |
 | `vehicle.id` | DCS World, MSFS 2024, War Thunder, X-Plane 12 |
 
 <!-- vale Vale.Spelling = YES -->
@@ -181,7 +186,10 @@ as a stick; a surface's hinge moment is a different quantity.
 | `ffb.<axis>.shake.frequency` | number | `Hz` | Frequency of the shake on the control; the center of the band for broadband buffet |
 | `ffb.<axis>.shake.amplitude` | number | `N` | Peak force of a sine at that frequency; 0 = no shake |
 | `ffb.<axis>.travel` | number | `m` | Grip or pedal travel from position 0 to 1 (session value) |
-| `ffb.<axis>.gameDriven` | boolean | — | The game is driving a device on this axis (session value) |
+| `ffb.<axis>.gameDriven` | boolean | — | The game is driving a device on this axis |
+
+Every `ffb.*` channel except `travel` is carried in every motion frame
+(implementation-udp.md § Bounded refresh).
 
 `travel` lets a receiver scale to a device whose throw differs from the
 aircraft's: `stiffness / travel` is the spring rate in newtons per metre.

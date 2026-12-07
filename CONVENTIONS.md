@@ -133,6 +133,10 @@ coordinates. Geographic lat/lon rides channels, where Float32 gives ~1 m
 precision at Earth magnitudes — display-grade, not navigation-grade;
 senders needing more split the value into coarse and fine channels.
 
+Every number a sender puts on the wire MUST be finite: never NaN or
+infinity. A sender with no finite value for a channel leaves it out of that
+frame; for a force or vibration channel it sends 0.
+
 ## C-10 Events
 
 `EventFrame` carries discrete stimuli (impacts, gunfire, footsteps) for
@@ -147,7 +151,7 @@ in the body frame (C-1) of the associated object, and points **toward the
 source** of the stimulus — a hit from the left has −x. Event names use
 dot-namespaced strings ratified like channel names (CHANNELS.md).
 
-## C-11 Pause
+## C-11 Pause and control
 
 A pause (pause menu, sim pause, photo mode, any state where simulation
 time stops for the player) is not the end of a session. Without a signal,
@@ -195,6 +199,33 @@ Replay and simulation rate:
   accelerations are the accelerated simulation's. Receivers SHOULD bring
   actuators to rest when the rate is not 1, unless the user opts in.
   Timestamps stay wall-clock (C-8).
+
+Control:
+
+`session.inControl` says whether the player is controlling the primary
+object in a live simulation. It's false in menus, while loading, after the
+object is destroyed, and while the player watches or waits instead of
+controlling it (spectating, sitting in the garage). An autopilot or driving
+aid doesn't make it false. It reports control, not time: a pause is
+`session.paused`, and pausing alone doesn't change it.
+
+- A sender that can tell SHOULD declare the boolean channel on its primary
+  object and carry it in **every** motion frame.
+- A sender that can detect only some of these cases reports false for those
+  it can detect.
+- While it's false, the sender MUST keep sending as it does while paused,
+  with the primary object present. With no live object to report, it carries
+  the last pose, or the identity quaternion and zero position, with
+  `noDynamics`.
+- Events that come with the loss of control, such as the impact that
+  destroys the object, are still sent.
+- While it's false, receivers SHOULD bring motion actuators to rest and
+  stop continuous effects (`haptics.*`, control shake) as for a pause, and
+  SHOULD still render events. Devices that apply force follow
+  implementation-udp.md § Force outputs. On regaining control they SHOULD
+  return to the live values without a step.
+- An undeclared `session.inControl` means the sender does not report it,
+  never "not in control".
 
 ## C-12 Gravity
 
@@ -285,7 +316,10 @@ device. Channel names are in CHANNELS.md § Control loading and force
 feedback.
 
 **Position.** The control's position is its `ctrl.*` input (C-5): +1 is full
-aft stick, full right stick or full right pedal.
+aft stick, full right stick or full right pedal. A sender that declares
+`ffb.<axis>.*` channels reports that input as the player's device gives it
+after calibration, so that it compares directly with `center`: with no trim
+added, and before any response curve or dead zone the game applies.
 
 **Sign.** A force or torque is what the vehicle applies to the control,
 positive when it pushes toward positive position. A stick held aft of its

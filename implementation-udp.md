@@ -46,6 +46,11 @@ A tick whose motion frame does not fit one datagram is sent as **parts**: `Motio
 
 Absence means unchanged (DESIGN.md § Two channel cadences), so a sender may carry only the channels that changed. Such a sender re-sends every streamed value at least once per discovery interval (2 s), spreading this refresh across ticks so no tick exceeds the budget. Changed values take precedence over refresh values; when changed values alone exceed the budget, the tick goes out in parts.
 
+Force and vibration are the exception. A sender carries every `haptics.*`
+channel, and every `ffb.*` channel except `ffb.<axis>.travel`, in every
+motion frame, changed or not, so that a lost frame never leaves a device
+pushing or shaking until the refresh.
+
 ### Generations in motion frames
 
 `MotionFrame.generation` names the descriptor set its channel and drive-point ids refer to. A receiver that does not yet hold that generation's descriptor for an id holds back the value (it arrives again with the next change or refresh); pose and dynamics never depend on descriptors and are always applied.
@@ -418,8 +423,9 @@ Holding the last value is safe for a position and unsafe for a force: a
 force nobody updates keeps pushing a stick or wheel to its stop. A receiver
 that applies force:
 
-- MUST, when a session is paused, replaying or faulted, bring constant and
-  periodic forces to zero within 250 ms, without a step.
+- MUST, when a session is paused, replaying or faulted, or the player is
+  not in control (`session.inControl` false), bring constant and periodic
+  forces to zero within 250 ms, without a step.
 - MUST, when motion frames stop, bring those forces to zero within 1 s of
   the last frame (or 500 ms after the stale time above, if later), without a
   step.
