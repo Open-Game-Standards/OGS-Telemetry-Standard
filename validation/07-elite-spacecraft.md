@@ -35,7 +35,7 @@ is an accelerometer-class source.
 Everything else an Elite dashboard wants — pips, heat, shields, hull,
 cargo, FSD state, silent running, flight assist — is not in the offsets
 file and rides `ship.*` / annex channels sourced from Journal/Status.json
-(`fuel.level`, `lights.headlights`, `gear.down`, …).
+(`fuel.level`, `lights.headlights`, `gear.position`, …).
 
 ## Notes
 

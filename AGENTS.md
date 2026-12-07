@@ -39,15 +39,16 @@ what got fixed) lives exclusively in the knowledge base.**
   all-or-neither into a sub-struct (`TyreState`, `Atmosphere`,
   `PropellerExtended`); quantities sources report independently get a
   union each (every `WheelState` measurement). Never introduce sentinel
-  values — zeros are real readings; Cap'n Proto struct fields are inline
-  and not nullable.
+  values — zeros are real readings, and a null struct pointer reads as
+  zeros.
 - **Evolution**: adding fields, enum values, or union variants is v1.x-safe
   (unknown-field/unknown-discriminant skipping); renaming or renumbering
   existing fields is a major revision.
 - **Channels**: ratified `CHANNELS.md` entries have required units — never
   reuse a ratified name with a different unit. New entries need ≥2-game
   evidence and PR review; entries are never renamed or re-united.
-  `ctrl.*` / `wind.*` / `air.*` are convention families, not entries.
+  `ctrl.*` / `wind.*` / `air.*` / `haptics.*` are convention families, not
+  entries.
 - Transport is plain UDP multicast with the 8-byte `OMT1` envelope.
 
 ## Validation docs

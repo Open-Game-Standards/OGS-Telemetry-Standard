@@ -50,10 +50,12 @@ current value in `ObjectDescriptor.values`, or `texts` for text channels (discov
 | `air.turnBall` (−1..1) | `TURN COORDINATOR BALL` (position) — + = ball right of centre, as MSFS reports; the slip/skid cue motion profiles use for tilt coordination |
 | `air.variometer` (m/s) | `VARIOMETER RATE` |
 | `air.loadFactor` | `G FORCE` — 1 in level flight |
+| `air.dynamicPressure` (Pa) | `DYNAMIC PRESSURE`, requested in `pascals` |
+| `vehicle.id` (text) | the folder under `SimObjects\Airplanes\` in the `AircraftLoaded` system state (for example `asobo_c172sp_g1000`); `TITLE` names the variant |
 | `air.relativeWind.x/y/z` (m/s) | `RELATIVE WIND VELOCITY BODY X/Y/Z` — airflow relative to the aircraft, body axes |
 | `velocity.body.x/y/z` (m/s) | `VELOCITY BODY X/Y/Z` |
 | `nav.headingMagnetic` / `nav.headingGyro` (rad) | `PLANE HEADING DEGREES MAGNETIC/GYRO` (the gyro may drift) |
-| `mass.yawInertia` (kg·m²) | `TOTAL WEIGHT YAW MOI` (slug·ft² ×1.35582) |
+| `mass.yawInertia` (`kg*m2`) | `TOTAL WEIGHT YAW MOI` (slug·ft² ×1.35582) |
 
 ### Wind / ambient (session, or stream when dynamic weather)
 | Channel | SimVar | Notes |
@@ -66,7 +68,7 @@ current value in `ObjectDescriptor.values`, or `texts` for text channels (discov
 | Channel | SimVar |
 |---|---|
 | `ctrl.aileron` / `ctrl.elevator` / `ctrl.rudder` (−1..1) | `AILERON/ELEVATOR/RUDDER POSITION` |
-| `ctrl.aileronDeflection` etc. (rad, surface-actual) | `*_DEFLECTION` |
+| `controlSurface.elevator/aileron/rudder` (rad) | `ELEVATOR DEFLECTION`, `AILERON AVERAGE DEFLECTION`, `RUDDER DEFLECTION`, requested in `radians`, signs as read |
 | `ctrl.trim.*` | `ELEVATOR/AILERON/RUDDER TRIM` |
 | `ctrl.flaps` / `ctrl.spoilers` (0..1) | `FLAPS INDEX`→norm / `SPOILERS POSITION` |
 | `gear.position` (0..1), `gear.damageBySpeed` | `GEAR_ANIMATION_POSITION`, `GEAR DAMAGE BY SPEED` |
@@ -82,7 +84,7 @@ current value in `ObjectDescriptor.values`, or `texts` for text channels (discov
 | `fuel.quantity` (kg), `fuel.selectedKg` | `FUEL TOTAL QUANTITY`, `FUEL SELECTED QUANTITY` |
 
 ### Electrics / hydraulics (session or slow stream)
-`elec.busVoltage`, `elec.generatorLoad[kW]`, `elec.apuOn` (bool),
+`elec.busVoltage`, `elec.generatorLoad[W]`, `elec.apuOn` (boolean),
 `hyd.pressure[Pa]`, `fail.engine[bool]`… from the `ELECTRICAL*`, `HYDRAULIC*`,
 `GENERAL ENG FAILED`, `*_FAILURE` families.
 
@@ -107,7 +109,7 @@ follow the vendor manual's naming; ratify later per the ≥2-game bar).
 ### Session / misc (session)
 `session.slew` (bool, `IS SLEW ACTIVE`), `session.paused`,
 `session.timeOfDayZulu[s]`, `perf.frameRate` (stream, `FRAME RATE`),
-`session.simRate` (`SIM RATE`), `air.onGround` (stream, `SIM ON GROUND`).
+`session.simRate` (`SIM RATE`), `vehicle.onGround` (stream, `SIM ON GROUND`).
 
 ## Sender notes
 

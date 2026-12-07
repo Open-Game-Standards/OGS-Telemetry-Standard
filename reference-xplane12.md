@@ -129,8 +129,9 @@ dataref element 0), as in the MSFS 2024 reference.
 | `air.alphaX/Y/Z` | rad/s2 | `sim/flightmodel/position/Q_dot`, `R_dot`, `P_dot` (deg/s²); x pitch, y yaw, z roll, as `angularVelocity` |
 | `air.turnBall` | — | `sim/flightmodel/misc/slip`, −1..1, + = ball right of centre |
 | `air.loadFactor` | — | `sim/flightmodel/forces/g_nrml`; 1 in level flight |
+| `air.dynamicPressure` | Pa | `sim/flightmodel/misc/Qstatic`, used as read: it holds pascals although `DataRefs.txt` labels it psf |
 | `air.flightPathAngle` | rad | `sim/flightmodel/position/vpath` (deg) |
-| `air.onGround` | boolean | `sim/flightmodel/failures/onground_any` |
+| `vehicle.onGround` | boolean | `sim/flightmodel/failures/onground_any` |
 | `nav.headingMagnetic` | rad | `sim/flightmodel/position/mag_psi` (deg) |
 | `nav.track` | rad | `sim/flightmodel/position/hpath` (deg) |
 | `nav.magneticVariation` | rad | `sim/flightmodel/position/magnetic_variation` (deg); session |
@@ -154,11 +155,15 @@ dataref element 0), as in the MSFS 2024 reference.
 | `ctrl.elevator` / `ctrl.aileron` / `ctrl.rudder` | −1..1 | `sim/cockpit2/controls/yoke_pitch_ratio` / `yoke_roll_ratio` / `yoke_heading_ratio` (pilot input; signs match C-5) |
 | `ctrl.total.elevator/aileron/rudder` | −1..1 | `sim/cockpit2/controls/total_pitch_ratio/total_roll_ratio/total_heading_ratio` (input + autopilot + stability augmentation) |
 | `ctrl.trim.elevator/aileron/rudder` | −1..1 | `sim/cockpit2/controls/elevator_trim/aileron_trim/rudder_trim` |
+| `controlSurface.elevator` | rad | `sim/flightmodel2/wing/elevator1_deg[8]`, negated (X-Plane + = trailing edge down) |
+| `controlSurface.aileron` | rad | `sim/flightmodel2/wing/aileron1_deg`, ([0] − [1]) / 2 (left, right; + = trailing edge down) |
+| `controlSurface.rudder` | rad | `sim/flightmodel2/wing/rudder1_deg[10]` (+ = trailing edge right) |
+| `ffb.pitch.force` / `ffb.roll.force` / `ffb.yaw.force` (proposed) | N | `sim/flightmodel/misc/act_frc_ptch_lb` / `_roll_lb` / `_hdng_lb` (`lbf` ×4.448222), sign as read. Zero unless the aircraft sets force-feedback values, which stock Laminar aircraft don't; declare none for such an aircraft |
 | `ctrl.flaps` | 0..1 | `sim/cockpit2/controls/flap_handle_request_ratio` (handle) |
-| `flaps.deployed` | 0..1 | `sim/cockpit2/controls/flap_system_deploy_ratio` (surfaces) |
+| `flaps.position` | 0..1 | `sim/cockpit2/controls/flap_system_deploy_ratio` (surfaces) |
 | `ctrl.spoilers` | 0..1 | `sim/cockpit2/controls/speedbrake_ratio` (handle), clamped at 0 |
 | `ctrl.spoilersArmed` | boolean | `sim/cockpit2/controls/speedbrake_ratio` < 0 (X-Plane reports armed as −0.5) |
-| `spoilers.deployed` | 0..1 | `sim/flightmodel2/controls/speedbrake_ratio` (surfaces) |
+| `spoilers.position` | 0..1 | `sim/flightmodel2/controls/speedbrake_ratio` (surfaces) |
 | `brakes.left` / `brakes.right` | 0..1 | `sim/cockpit2/controls/left_brake_ratio` / `right_brake_ratio` |
 | `gear.handleDown` | boolean | `sim/cockpit2/controls/gear_handle_down`; session |
 
@@ -255,6 +260,7 @@ COM2, NAV2, ADF and GPS follow the same pattern from the
 | `session.timeZulu` / `session.timeLocal` | s | `sim/time/zulu_time_sec` / `local_time_sec` (since midnight); stream |
 | `session.crashed` | boolean | `sim/flightmodel2/misc/has_crashed`; stream |
 | `perf.frameRate` | Hz | 1 ÷ `sim/operation/misc/frame_rate_period`; stream |
+| `vehicle.id` | text | `sim/aircraft/view/acf_relative_path` |
 | `aircraft.icao` / `aircraft.tailNumber` | text | `sim/aircraft/view/acf_ICAO` / `acf_tailnum` |
 
 ## Events

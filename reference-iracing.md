@@ -28,7 +28,7 @@ values must never be guessed onto the wire.
 Cadence: **stream** = per-tick; **session** = discovery `values`, or `texts` for text (the YAML strings).
 
 ### Geo (stream, throttled)
-`position.lat`/`position.lon` (deg, `Lat`/`Lon`), `position.altMsl` (m,
+`position.lat`/`position.lon` (rad; `Lat`/`Lon` are degrees), `position.altMsl` (m,
 `Alt`) — Float32 geo is display-grade.
 
 ### Controls & FFB (stream)
@@ -37,8 +37,8 @@ Cadence: **stream** = per-tick; **session** = discovery `values`, or `texts` for
 | `ctrl.steering.angle` (rad) | `SteeringWheelAngle` | + = right (CONVENTIONS C-4); clamp to `SteeringWheelAngleMax`; sign capture-verify † |
 | `ctrl.throttle` / `ctrl.brake` / `ctrl.clutch` (0..1) | `Throttle`/`Brake`/`Clutch` | `*Raw` are pedal axes; pick one, declare which |
 | `ctrl.handbrake` | `HandBrake` | |
-| `ctrl.ffb.torque` (N·m)† | `SteeringWheelTorque` | for FFB middleware |
-| `ctrl.ffb.peakForce` (N·m)† | `SteeringWheelPeakForceNm` | session |
+| `ffb.steering.torque` (`Nm`)† | `SteeringWheelTorque` | + = right (C-13); sign capture-verify |
+| `ffb.steering.peakTorque` (`Nm`)† | `SteeringWheelPeakForceNm` | session |
 
 ### Engine / drivetrain (stream)
 `engine.rpm` (`RPM`), `transmission.gear` (`Gear`), `engine.shiftLight`
@@ -49,7 +49,7 @@ Cadence: **stream** = per-tick; **session** = discovery `values`, or `texts` for
 (`EnergyMGU_KLapDeployPct`), `p2p.count`/`p2p.active` (`PushToPass*`).
 
 ### Fuel / brakes / tyres (stream + session)
-`fuel.level` (declare unit: L or kWh — `FuelLevel` is unit-ambiguous by
+`fuel.level` (0..1, `FuelLevelPct`; `FuelLevel` itself is litres or kWh by
 drivetrain), `fuel.usePerHour`† (`FuelUsePerHour`), `fuel.pressure`†,
 `brakes.absActive` (bool, `BrakeABSActive`), `brakes.absCut` (0..1,
 `BrakeABSCutPct`), `haptics.rumble.lf/lr/rf/rr` (`TireLF/LR/RF/RR_

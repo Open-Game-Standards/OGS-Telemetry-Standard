@@ -25,26 +25,40 @@ it is the object's attitude, so a body-frame vector `v_body` is
 `v_world = q · v_body` in the world frame and `v_body = q⁻¹ · v_world` the
 other way (C-12 uses the latter for specific force).
 A sender that does not measure orientation sends the identity quaternion
-`(0, 0, 0, 1)`; all-zero is not a rotation.
+`(0, 0, 0, 1)` and sets `ObjectDescriptor.orientationUnmeasured`; all-zero
+is not a rotation. A sender that does not measure position sends zeros and
+sets `positionUnmeasured`.
+
+Receivers do not read an unmeasured value as a measurement. With
+`orientationUnmeasured`, the object is not known to be level: receivers do
+not cue tilt from the quaternion, rotate vectors between world and body
+frames with it, or remove gravity from specific force with it (C-12).
+`bodyDynamics` stays usable as it is, in the body frame. With
+`positionUnmeasured`, receivers derive nothing from position.
 
 ## C-3 Units
 
-SI base units everywhere, with one closed whitelist of declared exceptions:
+SI units everywhere, with one closed whitelist of declared exceptions. The
+`unit` column is the exact string a channel declares:
 
-| Quantity | Unit | Status |
+| Quantity | `unit` | Status |
 |---|---|---|
-| length, velocity, acceleration, force, pressure | m, m/s, m/s², N, **Pa** | SI |
-| angles, angular rates | **rad**, **rad/s** | SI — never degrees |
-| temperature | **°C** | declared exception |
-| rotational speed | **rpm** | declared exception |
-| normalized quantities | 0..1 (unipolar), −1..1 (bipolar) | unitless (`""`) |
+| length; velocity; acceleration | `m`; `m/s`; `m/s2` | SI |
+| angle; angular rate; angular acceleration | `rad`; `rad/s`; `rad/s2` | SI, never degrees |
+| time; frequency | `s`; `Hz` | SI |
+| mass; mass flow; moment of inertia | `kg`; `kg/s`; `kg*m2` | SI |
+| volume; volume flow | `m3`; `m3/s` | SI |
+| force; torque; impulse; pressure | `N`; `Nm`; `Ns`; `Pa` | SI |
+| energy; power | `J`; `W` | SI |
+| voltage; current | `V`; `A` | SI |
+| temperature | `degC` | declared exception |
+| rotational speed | `rpm` | declared exception |
+| normalized quantities, 0..1 or −1..1; counts; enumerations | `""` | no unit |
 
-Extending the whitelist is a spec change; a unit outside this table never
-rides the wire. Channel `unit` strings use exactly these spellings
-(`degC`, `rpm`, `Pa`, …). Receivers trust the declaration and never guess
-units onto the wire.
+Extending the table is a spec change; a unit outside it never rides the
+wire. Receivers trust the declaration and never guess units onto the wire.
 
-`°C` and `rpm` are the only two exceptions because, unlike velocity,
+`degC` and `rpm` are the only two exceptions because, unlike velocity,
 acceleration, force, and pressure, neither quantity typically feeds
 further receiver-side math: washout filters, FFB force calculations, and
 cueing transforms consume m/s, m/s², N, and Pa directly, so keeping those
@@ -104,7 +118,8 @@ monotonic within a session; a new anchor value declares a new session.
 
 ## C-9 Precision
 
-All wire floats are Float32, not Float64: every consumer class (motion
+Sampled values are Float32, not Float64 (`MotionFrame.timestamp` and
+discovery's `Range` are Float64): every consumer class (motion
 cueing, haptics, dashboards) renders or actuates from the value within
 one frame, so the ~7 decimal digits of relative precision Float32 gives
 is already well past what a physical actuator or a human eye resolves,
@@ -116,7 +131,7 @@ session-stable local origin, so large-world senders re-origin on
 teleport/session start rather than emitting absolute planetary
 coordinates. Geographic lat/lon rides channels, where Float32 gives ~1 m
 precision at Earth magnitudes — display-grade, not navigation-grade;
-senders needing more split degrees from fractional degrees.
+senders needing more split the value into coarse and fine channels.
 
 ## C-10 Events
 
@@ -163,7 +178,8 @@ Receivers:
 - While `session.paused` is true, receivers SHOULD bring actuators to
   rest at a gentle, receiver-chosen rate (motion platforms toward their
   neutral or park position) and SHOULD stop rendering haptic output; on
-  resume they SHOULD return to the live values without a step.
+  resume they SHOULD return to the live values without a step. Devices
+  that apply force follow implementation-udp.md § Force outputs.
 - A pause MUST NOT count toward staleness or session end
   (implementation-udp.md, Liveness): the sender is still streaming.
 - An undeclared `session.paused` means the sender does not report
@@ -260,3 +276,50 @@ object it cannot be carried by `Environment.gravityVector`.
   orientation says nothing about what the occupant feels, so an object
   steady upside down in the world is not a command to invert the
   platform.
+
+## C-13 Control forces
+
+Force feedback telemetry describes the forces on the cockpit controls. It
+is read-only like all telemetry: the receiver decides what to send to its
+device. Channel names are in CHANNELS.md § Control loading and force
+feedback.
+
+**Position.** The control's position is its `ctrl.*` input (C-5): +1 is full
+aft stick, full right stick or full right pedal.
+
+**Sign.** A force or torque is what the vehicle applies to the control,
+positive when it pushes toward positive position. A stick held aft of its
+center therefore reports a negative pitch force. This is the opposite sign
+to a flight-test "pull force", which is what the pilot applies.
+
+**Magnitude.** Linear controls report newtons at the grip or pedal. A
+steering wheel reports `Nm` about its column.
+
+**Spring model.** A sender that models control loading reports three terms
+per axis, and the total at any position is:
+
+    force = bias − stiffness × (position − center)
+
+- `center` is the position at which the receiver centers its spring. It
+  counts trim exactly once: when the game adds trim to the input itself,
+  `center` leaves trim out. On a vehicle whose autopilot moves the
+  controls, `center` follows the autopilot; on one whose controls stay put
+  (an independent side stick), it does not.
+- `stiffness` is in newtons per unit of position, positive for a restoring
+  force.
+- `bias` is every steady force that does not depend on position (g-load,
+  weight, asymmetric thrust), however many causes the game models.
+
+Vibration is in none of the three. Shake on the control itself is
+`ffb.<axis>.shake.*`, in newtons; effects felt elsewhere are `haptics.*`.
+
+A sender that knows only the total reports `force`. A receiver renders
+either the spring model or `force`, never both, and prefers the spring
+model: the device then closes the centering loop at its own rate. A
+receiver that cannot render negative stiffness safely treats it as zero.
+
+**Ownership.** While `ffb.<axis>.gameDriven` is true the game is driving a
+device on that axis, and receivers MUST NOT send control forces to it.
+Haptic effects on separate hardware are not affected. When a sender does
+not declare the channel, ownership is unknown, and a receiver drives the
+axis only when the user has chosen to.

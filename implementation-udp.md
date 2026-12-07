@@ -28,7 +28,7 @@ Every sender maintains `generation`: it increments by one (wrapping) whenever an
 A descriptor set that does not fit one datagram is split into **pages**: `DiscoveryFrame`s sharing one `generation`, each carrying `page` (0-based) and `pageCount`. `pageCount` 0 or 1 means the frame is the complete set.
 
 - Every page repeats `schemaVersion`, `gameName`, `sessionStartUnixUs`, `instanceLabel`, `host`, `motionRateHz` and `environment` unchanged.
-- An object's identity (type, location, typeLabel, primary, reference and named points, drive points) rides the lowest-numbered page that lists the object. Later pages listing it carry only further `channels`, `values` and `texts`.
+- An object's identity (type, location, `typeLabel`, primary, reference and named points, drive points, unmeasured pose flags) rides the lowest-numbered page that lists the object. Later pages listing it carry only further `channels`, `values` and `texts`.
 - Each channel id is declared on exactly one page of a generation.
 - Page 0 carries the primary object's identity and drive points, and the channels a motion consumer needs first (ratified annex channels, `session.paused`). Session `values` that change during a session SHOULD ride their own page.
 - A change to session `values` or `texts` re-sends only the page carrying them.
@@ -383,7 +383,7 @@ Receivers that drive hardware:
 
 - MUST bind to one session (§ Senders and sessions) and ignore frames from every other source while bound.
 - MUST limit their output to the device's safe range, rate and acceleration, whatever the stream says. A frame is never a command to exceed the device's limits.
-- SHOULD treat physically implausible input as a fault rather than follow it: a pose jump far beyond the declared motion rate allows, a specific force far beyond any vehicle's, non-finite values. On a fault, hold or ease to rest as for a stale session (§ Liveness and session end).
+- SHOULD treat physically implausible input as a fault rather than follow it: a pose jump far beyond the declared motion rate allows, a specific force far beyond any vehicle's, non-finite values. On a fault, behave as for a stale session (§ Liveness and session end).
 - SHOULD let the user arm the device before it follows a new session, rather than starting on the first frame from an unknown source.
 
 Senders cannot prevent spoofing; they keep to TTL 1 (or the user's configured scope) so the stream stays on the local network. Networks that need stronger guarantees (venues, shared spaces) isolate telemetry on their own VLAN or Wi-Fi network.
@@ -399,12 +399,35 @@ the stream itself, per sender (§ Senders and sessions):
 - Motion frames (any part) are the heartbeat. If no motion frame arrives for ~5×
   the tick interval (from the declared `motionRateHz`; 1 s when it is
   not declared), mark the
-  session stale: hold the last pose, stop driving actuators toward new
-  targets, and surface the state in UI.
+  session stale: motion platforms hold the last pose and stop moving
+  toward new targets, force devices follow § Force outputs, and the state
+  is surfaced in UI.
 - Discovery re-sends (every 2 s) confirm session identity; a discovery
   frame with a new `sessionStartUnixUs` is a new session — reset state.
 - After 10 s with no frame of any type, treat the session as ended and
   release per-sender resources.
+- UDP can reorder datagrams. Receivers discard a motion frame whose
+  `timestamp` is up to 1 s older than the newest applied from that session
+  (parts share a timestamp and are not older). A larger step back is a
+  restarted stream, such as a looping replay: apply it and reset state
+  derived from earlier frames.
+
+### Force outputs
+
+Holding the last value is safe for a position and unsafe for a force: a
+force nobody updates keeps pushing a stick or wheel to its stop. A receiver
+that applies force:
+
+- MUST, when a session is paused, replaying or faulted, bring constant and
+  periodic forces to zero within 250 ms, without a step.
+- MUST, when motion frames stop, start releasing those forces after 500 ms
+  of silence (or the stale time above, if longer) and reach zero within a
+  further 500 ms. The wait is longer than the stale mark, so a brief hitch
+  does not drop the control.
+- MAY keep a spring and damper through any of these, so the control does
+  not drop. A spring held this way is centered on the control's current
+  position or its last `center`.
+- SHOULD ramp forces back in when live data returns.
 
 ## Engine integration (Unity / Unreal / Godot)
 

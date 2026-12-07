@@ -77,7 +77,7 @@ checks most of it live.
 | Level | Requires |
 |---|---|
 | **Core** | decodes the positive corpus and survives the negative corpus as specified; per-sender sessions; page merging and generations; liveness and session end |
-| **Hardware** | Core, plus: the trust and safety rules (implementation-udp.md § Trust and safety: one bound session, output limits, implausible input as a fault, arming), pause, replay and simulation-rate handling (C-11) |
+| **Hardware** | Core, plus: the trust and safety rules (implementation-udp.md § Trust and safety: one bound session, output limits, implausible input as a fault, arming), pause, replay and simulation-rate handling (C-11), and for force devices the force output rules (implementation-udp.md § Force outputs) and control-force ownership (C-13) |
 
 State it as, for example, "OGS-TS sender: Motion" or "OGS-TS receiver:
 Hardware".
@@ -113,7 +113,8 @@ a three-level cascade over discovery, most to least specific:
 1. `gameName` — per-game profile (channel mappings, cueing defaults)
 2. the primary object's `ObjectType` — cueing preset per class (car vs
    aircraft vs watercraft vs on-foot humanoid)
-3. the primary object's `typeLabel` — per-vehicle refinement, when a user
+3. the primary object's `vehicle.id` channel, or its `typeLabel` when the
+   sender declares no `vehicle.id` — per-vehicle refinement, when a user
    wants one specific machine to respond differently from its class
 
 Each level falls back to the one above it when nothing matches.

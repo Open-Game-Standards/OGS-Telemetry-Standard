@@ -80,7 +80,7 @@ consumers, so writables become compatibility-bound API surface.
 cases (time control, teleport/reposition, session and weather setup,
 camera moves for capture) are tool operations, not motion operations.
 Even force feedback needs no writes-to-game: torque flows game →
-middleware on the existing read path (`ctrl.ffb.torque`), and middleware →
+middleware on the existing read path (`ffb.*`, CONVENTIONS C-13), and middleware →
 wheel is USB. A future write profile is best understood as a sibling
 control protocol that shares OGS-TS's discovery vocabulary, not as telemetry
 becoming bidirectional.
@@ -177,8 +177,9 @@ first-class consumers alongside motion rigs:
 - **Motion rigs / cueing**: pose core + drive points (the original shape).
 - **Haptics (vests, transducers)**: pose core + channels; `EventFrame` for
   discrete stimuli (impacts, gunfire); drive points ignored.
-- **FFB middleware**: torque/deflection channels the game publishes
-  (`ctrl.ffb.torque`); still read-only telemetry, never commands to the game.
+- **FFB middleware**: control force and torque channels the game publishes
+  (`ffb.*`, CONVENTIONS C-13); still read-only telemetry, never commands to
+  the game.
 - **Dashboards / loggers / tooling**: channels + session values.
 
 A minimal sender is one object (name + position + orientation) plus whatever
@@ -249,9 +250,10 @@ channels if a game ever exposes it.
   (specific force + angular rates, the accelerometer-class source pattern
   and the direct input of washout cueing). Receivers convert between the
   two using orientation and the object's effective gravity (CONVENTIONS
-  C-12). Absence is the union's `Void` default (Cap'n Proto
-  struct fields are inline, not nullable); there are no sentinels, and
-  zeros are real readings.
+  C-12). Absence is the union's `Void` default; there are no sentinels, and
+  zeros are real readings. The pose core is always present, so a sender
+  that cannot measure part of it declares that in the object descriptor
+  (CONVENTIONS C-2).
 - **Discovery re-send on change.** Vehicle swap, channel set change, or medium
   change (air → water) re-sends the whole `DiscoveryFrame` (every page) under
   a new `generation`. Idempotent by design.
@@ -300,9 +302,9 @@ channels if a game ever exposes it.
 - **Receiver profile selection is a cascade.** Motion software that lets
   users tune rig response selects along three levels over discovery, most
   to least specific: `gameName` → the primary object's `ObjectType` → the
-  primary object's `typeLabel`. Each level falls back to the one above it
-  when no user profile matches, and `typeLabel` is matched exactly
-  (sender-chosen free text, never fuzzy). One wire therefore covers
+  primary object's `vehicle.id` channel (`typeLabel` when none is
+  declared). Each level falls back to the one above it when no user profile
+  matches, and both are matched exactly (sender-chosen text, never fuzzy). One wire therefore covers
   per-game, per-class, and per-vehicle tuning — a user can make one
   specific machine feel different from its class — with no sender-side
   profile concept; the discovery re-send is the switch signal.

@@ -24,7 +24,7 @@ variant).
 | `HF/HRshockDefl` per corner | `WheelState.compression` ×4 | direct |
 | `HF/HRshockVel` per corner | `WheelState.damperVelocity` ×4 | direct |
 | `SteeringWheelAngle`, throttle/brake/clutch (raw+processed) | `ctrl.steer/throttle/brake/clutch` channels | annex |
-| `SteeringWheelTorque`/`PctTorque`/`PeakForceNm` | `ctrl.ffb.*` channels (FFB middleware consumes) | custom |
+| `SteeringWheelTorque`/`PctTorque`/`PeakForceNm` | `ffb.steering.*` channels (FFB middleware consumes) | annex/custom |
 | `Gear`, `RPM`, `Shift*`, `ManifoldPress`, oil/water/voltage, `Fuel*`, `EnergyERS*`, `PushToPass` | `transmission.*`, `engine.*`, `fuel.*`, `ers.*`, `p2p.*` channels | annex/custom |
 | `TireLF/LR/RF/RR_rumblePitch` | `haptics.rumble.*` channels ×4 | custom |
 | zone tyre temps/pressures/wear | per-corner channels (`wheel.lf.*`) — per-zone data exceeds the carcass average in `WheelState.tyre` | convention |

@@ -23,12 +23,12 @@
 | mixture, oil temp/pressure | `mixture.*`, `engine.oilTemp`… | custom channel |
 | gear compression (X-Plane per-gear deflection) | `WheelState.compression` ×3 | direct |
 | nose-gear steer angle | `WheelState.steerAngle` | direct |
-| gear position 0..1 | `gear.down` | convention channel |
+| gear position 0..1 | `gear.position` | annex |
 | aileron/elevator/rudder/flaps/spoilers | `ctrl.*` | convention channel |
 | airspeed TAS/IAS, AoA, Mach | `air.*` | convention channel |
 | ambient wind dir/vel | `wind.trueDirection` / `wind.trueSpeed` | convention channel |
 | ambient temp/pressure/density | `environment` (discovery-static — acceptable: slowly varying) | direct |
-| stall warning / G meter | `air.stall`, `air.gLoad` | custom channel |
+| stall warning / G meter | `warn.stall`, `air.loadFactor` | annex |
 | avionics/FMS state | — | out of scope (instrument emulation) |
 
 ## Notes

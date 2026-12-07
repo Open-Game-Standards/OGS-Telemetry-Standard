@@ -150,7 +150,7 @@ struct DiscoveryFrame {
 struct ObjectDescriptor {
   # In a paged generation an object may be listed on several pages. The
   # lowest-numbered page listing it carries its full identity (type through
-  # drivePoints); later pages listing it carry only further channels,
+  # drivePoints, and the two unmeasured flags); later pages listing it carry only further channels,
   # values and texts, and receivers merge them by name. A channel id is declared on
   # exactly one page of a generation.
   name @0 :Text;                   # stable per session; matches MotionObject.name
@@ -178,6 +178,9 @@ struct ObjectDescriptor {
                                    # lives in one layer — moving it re-sends
                                    # discovery.
   texts @10 :List(TextValue);      # current values of session-scoped text channels
+  orientationUnmeasured @11 :Bool; # orientation is the identity placeholder, not a
+                                   # reading (CONVENTIONS C-2)
+  positionUnmeasured @12 :Bool;    # position is a zero placeholder (CONVENTIONS C-2)
 }
 
 struct NamedPoint {
@@ -200,8 +203,8 @@ struct ChannelDescriptor {
   name @1 :Text;                   # stable identifier, e.g. "engine.rpm"
   unit @2 :Text;                   # per CONVENTIONS C-3, e.g. "rpm", "m/s", "degC", "" = unitless
   union {
-    # Range is optional: inline struct fields are not nullable, so the
-    # discriminant carries the optionality.
+    # Range is optional. Receivers read a null struct pointer as all zeros,
+    # so the discriminant carries the optionality.
     noRange @3 :Void;              # default: unbounded / unknown
     range @4 :Range;               # declared operating range
   }
@@ -257,8 +260,8 @@ struct WheelSpec {
   driven @1 :Bool;                 # power delivered through this wheel
   steered @2 :Bool;
   union {
-    # Inline struct fields are not nullable, so suspension optionality rides
-    # this discriminant — the same pattern as the state structs.
+    # Suspension optionality rides this discriminant, the same pattern as
+    # the state structs.
     noSuspension @3 :Void;         # default: not applicable
     suspension @4 :SuspensionSpec; # travel / stiffness / damping
   }
@@ -304,8 +307,7 @@ struct MotionObject {
 
   # Dynamics — optional; exactly one representation, whichever the sender
   # measures natively. Receivers convert between them using orientation.
-  # Cap'n Proto struct fields are inline (not nullable), so absence is the
-  # union's default variant.
+  # Absence is the union's default variant.
   union {
     noDynamics @3 :Void;           # default: not provided — derive from pose
     kinematics @4 :Kinematics;     # velocity + acceleration, world space
