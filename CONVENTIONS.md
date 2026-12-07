@@ -224,6 +224,9 @@ aid doesn't make it false. It reports control, not time: a pause is
   SHOULD still render events. Devices that apply force follow
   implementation-udp.md § Force outputs. On regaining control they SHOULD
   return to the live values without a step.
+- While paused or not in control, receivers SHOULD ease from the last live
+  values. The pose and dynamics that arrive during a rest are not targets,
+  and nothing is derived across it.
 - An undeclared `session.inControl` means the sender does not report it,
   never "not in control".
 
